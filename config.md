@@ -133,12 +133,12 @@ g++ -std=c++17 -g -Wall -Wextra \
 LD_LIBRARY_PATH="$ROOT/usr/lib/x86_64-linux-gnu" ldd build/AnalogClock | grep SDL
 ```
 
-Run it with the Wayland backend (required on this machine; SDL2 otherwise
-selects X11, which currently stalls while creating the window):
+Run it with the X11 backend and XInput2 disabled (XInput2 currently stalls SDL
+window creation here; X11 also avoids the GTK/libdecor GLib schema error):
 
 ```bash
 LD_LIBRARY_PATH="$ROOT/usr/lib/x86_64-linux-gnu" \
-SDL_BGI_PALETTE=BGI SDL_VIDEODRIVER=wayland GDK_BACKEND=wayland \
+SDL_BGI_PALETTE=BGI SDL_VIDEODRIVER=x11 SDL_VIDEO_X11_XINPUT2=0 \
 ./build/AnalogClock
 ```
 
@@ -247,5 +247,5 @@ because `_SDL_BGI_H` is not defined.
 | `conio.h: No such file` | `_SDL_BGI_H` guard missing |
 | Window opens but clock is off-centre | use 640&times;480 mode (`gm = SDL_640x480`) |
 | Drawing feels frozen | call `sdlbgifast()` and `refresh()` once per frame |
-| Window never appears / hangs at startup | use `SDL_VIDEODRIVER=wayland` (X11 SDL backend currently stalls on this machine) |
-| `GLib-GIO-ERROR ... 'antialiasing'` | use `GDK_BACKEND=wayland` (GTK3/libdecor X11 issue) |
+| Window never appears / hangs at startup | use `SDL_VIDEODRIVER=x11 SDL_VIDEO_X11_XINPUT2=0` |
+| `GLib-GIO-ERROR ... 'antialiasing'` | same: X11 avoids GTK/libdecor |

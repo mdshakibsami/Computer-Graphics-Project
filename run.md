@@ -22,8 +22,8 @@ ROOT="$HOME/.local/share/clock-bgi/root"
 
 LD_LIBRARY_PATH="$ROOT/usr/lib/x86_64-linux-gnu" \
 SDL_BGI_PALETTE=BGI \
-SDL_VIDEODRIVER=wayland \
-GDK_BACKEND=wayland \
+SDL_VIDEODRIVER=x11 \
+SDL_VIDEO_X11_XINPUT2=0 \
 ./build/AnalogClock
 ```
 
@@ -33,8 +33,8 @@ Stop with any key, the window close button, or:
 pkill -x AnalogClock
 ```
 
-> `SDL_VIDEODRIVER=wayland` and `GDK_BACKEND=wayland` are required on this
-> machine. Omit both on an X11-only system.
+> `SDL_VIDEODRIVER=x11` and `SDL_VIDEO_X11_XINPUT2=0` are required on this
+> machine. XInput2 currently stalls SDL's window creation here.
 
 ## Build manually
 
@@ -82,7 +82,7 @@ hands, and a digital `HH:MM:SS` readout, refreshed once per second.
 | `libSDL2_bgi.so` not found | set `LD_LIBRARY_PATH="$ROOT/usr/lib/x86_64-linux-gnu"` |
 | `graphics.h: No such file` | check the `-I` paths or rerun `config.md` |
 | `cannot find -lSDL_bgi` | check the `-L` path |
-| Window never appears / hangs | use `SDL_VIDEODRIVER=wayland` (or `x11` on X11-only systems) |
-| `GLib-GIO-ERROR ... 'antialiasing'` | use `GDK_BACKEND=wayland` (GTK3/libdecor X11 issue) |
+| Window never appears / hangs | use `SDL_VIDEODRIVER=x11 SDL_VIDEO_X11_XINPUT2=0` |
+| `GLib-GIO-ERROR ... 'antialiasing'` | same: X11 avoids GTK/libdecor |
 | Key press does not exit | click the window first, or `pkill -x AnalogClock` |
 | `debug adapter process has failed` | install `gdb`, or use the run task instead of F5 |

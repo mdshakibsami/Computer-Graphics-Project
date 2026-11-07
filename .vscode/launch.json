@@ -15,8 +15,8 @@
           "value": "/home/sh4kib/.local/share/clock-bgi/root/usr/lib/x86_64-linux-gnu"
         },
         { "name": "SDL_BGI_PALETTE", "value": "BGI" },
-        { "name": "SDL_VIDEODRIVER", "value": "wayland" },
-        { "name": "GDK_BACKEND", "value": "wayland" }
+        { "name": "SDL_VIDEODRIVER", "value": "x11" },
+        { "name": "SDL_VIDEO_X11_XINPUT2", "value": "0" }
       ],
       "externalConsole": false,
       "MIMode": "gdb",

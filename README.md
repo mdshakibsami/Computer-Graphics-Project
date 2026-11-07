@@ -39,8 +39,8 @@ with `putpixel()`.
 ```bash
 cd ~/MyWorkspace/Project/CG
 LD_LIBRARY_PATH="$HOME/.local/share/clock-bgi/root/usr/lib/x86_64-linux-gnu" \
-SDL_VIDEODRIVER=wayland \
-GDK_BACKEND=wayland \
+SDL_VIDEODRIVER=x11 \
+SDL_VIDEO_X11_XINPUT2=0 \
   ./build/AnalogClock
 ```
 
