@@ -138,7 +138,8 @@ selects X11, which currently stalls while creating the window):
 
 ```bash
 LD_LIBRARY_PATH="$ROOT/usr/lib/x86_64-linux-gnu" \
-SDL_BGI_PALETTE=BGI SDL_VIDEODRIVER=wayland ./build/AnalogClock
+SDL_BGI_PALETTE=BGI SDL_VIDEODRIVER=wayland GDK_BACKEND=wayland \
+./build/AnalogClock
 ```
 
 ### 1.7 VS Code configuration
@@ -247,3 +248,4 @@ because `_SDL_BGI_H` is not defined.
 | Window opens but clock is off-centre | use 640&times;480 mode (`gm = SDL_640x480`) |
 | Drawing feels frozen | call `sdlbgifast()` and `refresh()` once per frame |
 | Window never appears / hangs at startup | use `SDL_VIDEODRIVER=wayland` (X11 SDL backend currently stalls on this machine) |
+| `GLib-GIO-ERROR ... 'antialiasing'` | use `GDK_BACKEND=wayland` (GTK3/libdecor X11 issue) |

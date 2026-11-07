@@ -38,7 +38,8 @@
         "env": {
           "LD_LIBRARY_PATH": "/home/sh4kib/.local/share/clock-bgi/root/usr/lib/x86_64-linux-gnu",
           "SDL_BGI_PALETTE": "BGI",
-          "SDL_VIDEODRIVER": "wayland"
+          "SDL_VIDEODRIVER": "wayland",
+          "GDK_BACKEND": "wayland"
         }
       },
       "problemMatcher": []

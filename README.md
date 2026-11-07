@@ -40,6 +40,7 @@ with `putpixel()`.
 cd ~/MyWorkspace/Project/CG
 LD_LIBRARY_PATH="$HOME/.local/share/clock-bgi/root/usr/lib/x86_64-linux-gnu" \
 SDL_VIDEODRIVER=wayland \
+GDK_BACKEND=wayland \
   ./build/AnalogClock
 ```
 
