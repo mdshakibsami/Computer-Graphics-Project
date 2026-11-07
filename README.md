@@ -23,7 +23,7 @@ with `putpixel()`.
 - 12 ticks; 12, 3, 6 and 9 are longer
 - Hour hand shortest, minute hand medium, second hand longest
 - Digital `HH:MM:SS` readout below the dial via `outtextxy()`
-- Any key exits
+- Any key exits, and the window close button also ends the program cleanly
 
 ## Files
 
@@ -39,6 +39,7 @@ with `putpixel()`.
 ```bash
 cd ~/MyWorkspace/Project/CG
 LD_LIBRARY_PATH="$HOME/.local/share/clock-bgi/root/usr/lib/x86_64-linux-gnu" \
+SDL_VIDEODRIVER=wayland \
   ./build/AnalogClock
 ```
 

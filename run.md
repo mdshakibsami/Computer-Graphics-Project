@@ -27,7 +27,7 @@ If `build/AnalogClock` does not exist, build it first (see below).
 Alternative: **Terminal &rarr; Run Task&hellip; &rarr; run clock**.
 
 The window is a 640&times;480 SDL window titled **SDL_bgi**. Click it and press
-any key to exit the loop.
+any key to exit, or click the window's close button.
 
 > If the debugger is not installed, use `sudo apt install gdb`, or use the run
 > task instead of F5.
@@ -43,13 +43,17 @@ ROOT="$HOME/.local/share/clock-bgi/root"
 
 LD_LIBRARY_PATH="$ROOT/usr/lib/x86_64-linux-gnu" \
 SDL_BGI_PALETTE=BGI \
+SDL_VIDEODRIVER=wayland \
 ./build/AnalogClock
 ```
 
 `SDL_BGI_PALETTE=BGI` selects the classic 16-colour BGI palette. Without it,
-SDL_bgi uses its brighter modern palette.
+SDL_bgi uses its brighter modern palette. `SDL_VIDEODRIVER=wayland` is needed on
+this machine because SDL2 otherwise picks the X11 backend, which currently
+stalls while creating the window. On an X11-only system, omit that line.
 
-To stop: press any key while the window has focus, or from another terminal:
+To stop: press any key while the window has focus, click the window close
+button, or from another terminal:
 
 ```bash
 pkill -x AnalogClock
@@ -117,7 +121,7 @@ If compilation complains about the BGI path, edit the top of
 | `conio.h: No such file` | source guard missing; use the committed `AnalogClock.cpp` |
 | Window is 800&times;600 / clock off-centre | use `SDL_BGI_RES=VGA` or `gm = SDL_640x480` |
 | Very slow or frozen drawing | make sure `sdlbgifast()` and `refresh()` are present |
-| Blank window under Wayland | try `SDL_VIDEODRIVER=x11 ./build/AnalogClock` |
+| Window never appears / hangs at startup | use `SDL_VIDEODRIVER=wayland`; on X11-only systems use `SDL_VIDEODRIVER=x11` |
 | Key press does not exit | click the window first; or `pkill -x AnalogClock` |
 | `debug adapter process has failed` | install `gdb`, or run the task instead of F5 |
 

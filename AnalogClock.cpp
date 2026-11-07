@@ -58,6 +58,7 @@
 #ifdef _SDL_BGI_H
 /* SDL_bgi declares delay(), kbhit() and getch() itself, and Linux has no
  * <conio.h> or <dos.h>. The Turbo C++ path below stays untouched.          */
+#include <SDL2/SDL.h>   /* SDL_SetEventFilter() for the close button      */
 #else
 #include <conio.h>      /* kbhit(), getch()                              */
 #include <dos.h>        /* delay()                                       */
@@ -106,6 +107,31 @@ static int iround(double v)
 {
     return (int)(v >= 0.0 ? v + 0.5 : v - 0.5);
 }
+
+#ifdef _SDL_BGI_H
+/* --------------------------------------------------------------------------
+ *  Window-close handling (SDL_bgi only)
+ *  --------------------------------------------------------------------------
+ *  SDL_bgi's delay() pumps SDL events and silently consumes the window-close
+ *  event, so a plain while (!kbhit()) loop can outlive the window. This event
+ *  filter only raises a flag (it keeps the event in the queue), and the main
+ *  loop checks that flag on every iteration.
+ * ------------------------------------------------------------------------ */
+static volatile int g_close_requested = 0;
+
+static int clockEventFilter(void *userdata, SDL_Event *event)
+{
+    (void)userdata;
+
+    if (event->type == SDL_QUIT ||
+        (event->type == SDL_WINDOWEVENT &&
+         event->window.event == SDL_WINDOWEVENT_CLOSE)) {
+        g_close_requested = 1;
+    }
+
+    return 1;                   /* keep the event for SDL_bgi             */
+}
+#endif
 
 /* ==========================================================================
  *  drawBresenhamLine()
@@ -320,6 +346,7 @@ int main(void)
     gm = SDL_640x480;
     initgraph(&gd, &gm, path);
     sdlbgifast();
+    SDL_SetEventFilter(clockEventFilter, 0);
 #else
     initgraph(&gd, &gm, BGI_PATH);
 #endif
@@ -332,7 +359,11 @@ int main(void)
     setbkcolor(BLACK);              /* black background, like a real dial  */
     cleardevice();
 
+#ifdef _SDL_BGI_H
+    while (!g_close_requested && !kbhit()) {    /* key or close button      */
+#else
     while (!kbhit()) {              /* animate until a key is pressed      */
+#endif
         cleardevice();              /* fresh frame: no ghost hands/text    */
 
         time(&now);
@@ -371,7 +402,12 @@ int main(void)
         delay(1000);                /* one full second between frames      */
     }
 
+#ifdef _SDL_BGI_H
+    if (!g_close_requested)         /* don't wait for a key on a dead window */
+        getch();
+#else
     getch();                        /* consume the key that ended the loop */
+#endif
     closegraph();
     return 0;
 }

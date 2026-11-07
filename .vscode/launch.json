@@ -14,7 +14,8 @@
           "name": "LD_LIBRARY_PATH",
           "value": "/home/sh4kib/.local/share/clock-bgi/root/usr/lib/x86_64-linux-gnu"
         },
-        { "name": "SDL_BGI_PALETTE", "value": "BGI" }
+        { "name": "SDL_BGI_PALETTE", "value": "BGI" },
+        { "name": "SDL_VIDEODRIVER", "value": "wayland" }
       ],
       "externalConsole": false,
       "MIMode": "gdb",

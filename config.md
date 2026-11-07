@@ -133,6 +133,14 @@ g++ -std=c++17 -g -Wall -Wextra \
 LD_LIBRARY_PATH="$ROOT/usr/lib/x86_64-linux-gnu" ldd build/AnalogClock | grep SDL
 ```
 
+Run it with the Wayland backend (required on this machine; SDL2 otherwise
+selects X11, which currently stalls while creating the window):
+
+```bash
+LD_LIBRARY_PATH="$ROOT/usr/lib/x86_64-linux-gnu" \
+SDL_BGI_PALETTE=BGI SDL_VIDEODRIVER=wayland ./build/AnalogClock
+```
+
 ### 1.7 VS Code configuration
 
 The committed `.vscode/` files already contain the paths above, assuming the
@@ -238,4 +246,4 @@ because `_SDL_BGI_H` is not defined.
 | `conio.h: No such file` | `_SDL_BGI_H` guard missing |
 | Window opens but clock is off-centre | use 640&times;480 mode (`gm = SDL_640x480`) |
 | Drawing feels frozen | call `sdlbgifast()` and `refresh()` once per frame |
-| Blank window under Wayland | try `SDL_VIDEODRIVER=x11 ./build/AnalogClock` |
+| Window never appears / hangs at startup | use `SDL_VIDEODRIVER=wayland` (X11 SDL backend currently stalls on this machine) |
