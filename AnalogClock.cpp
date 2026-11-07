@@ -341,6 +341,13 @@ int main(void)
     double hourAngle, minuteAngle, secondAngle;
 
 #ifdef _SDL_BGI_H
+    /* This machine's XWayland setup can hang inside SDL's XInput2 initialisation,
+       and the Wayland/libdecor path pulls in GTK3, which aborts on a broken
+       GNOME settings schema. The clock is keyboard-only, so X11 without
+       XInput2 is the safe combination. These must precede SDL_Init().        */
+    SDL_setenv("SDL_VIDEODRIVER", "x11", 0);      /* keep an explicit choice  */
+    SDL_setenv("SDL_VIDEO_X11_XINPUT2", "0", 1);  /* disable broken XInput2   */
+
     /* SDL_bgi: exact 640x480 window; fast mode batches the putpixel calls. */
     gd = SDL;
     gm = SDL_640x480;
