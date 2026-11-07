@@ -1,0 +1,46 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "prepare build",
+      "type": "shell",
+      "command": "mkdir -p build",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "build clock",
+      "type": "cppbuild",
+      "command": "/usr/bin/g++",
+      "args": [
+        "-std=c++17", "-g", "-Wall", "-Wextra",
+        "-I", "/home/sh4kib/.local/share/clock-bgi/root/usr/include",
+        "-I", "/home/sh4kib/.local/share/clock-bgi/root/usr/include/x86_64-linux-gnu",
+        "-I", "/home/sh4kib/.local/share/clock-bgi/root/usr/include/SDL2",
+        "${workspaceFolder}/AnalogClock.cpp",
+        "-o", "${workspaceFolder}/build/AnalogClock",
+        "-L", "/home/sh4kib/.local/share/clock-bgi/root/usr/lib/x86_64-linux-gnu",
+        "-lSDL_bgi", "-lSDL2", "-lm"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": ["$gcc"],
+      "group": { "kind": "build", "isDefault": true },
+      "dependsOn": ["prepare build"],
+      "detail": "g++ + local SDL_bgi (no system install)"
+    },
+    {
+      "label": "run clock",
+      "type": "shell",
+      "command": "${workspaceFolder}/build/AnalogClock",
+      "dependsOn": ["build clock"],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "LD_LIBRARY_PATH": "/home/sh4kib/.local/share/clock-bgi/root/usr/lib/x86_64-linux-gnu",
+          "SDL_BGI_PALETTE": "BGI"
+        }
+      },
+      "problemMatcher": []
+    }
+  ]
+}

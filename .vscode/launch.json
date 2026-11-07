@@ -1,0 +1,32 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug clock",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/AnalogClock",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "LD_LIBRARY_PATH",
+          "value": "/home/sh4kib/.local/share/clock-bgi/root/usr/lib/x86_64-linux-gnu"
+        },
+        { "name": "SDL_BGI_PALETTE", "value": "BGI" }
+      ],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "miDebuggerPath": "/usr/bin/gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "build clock"
+    }
+  ]
+}

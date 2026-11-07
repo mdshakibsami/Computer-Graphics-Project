@@ -1,0 +1,19 @@
+{
+  "configurations": [
+    {
+      "name": "Linux",
+      "includePath": [
+        "${workspaceFolder}/**",
+        "/home/sh4kib/.local/share/clock-bgi/root/usr/include",
+        "/home/sh4kib/.local/share/clock-bgi/root/usr/include/x86_64-linux-gnu",
+        "/home/sh4kib/.local/share/clock-bgi/root/usr/include/SDL2"
+      ],
+      "defines": [],
+      "compilerPath": "/usr/bin/g++",
+      "cStandard": "c17",
+      "cppStandard": "c++17",
+      "intelliSenseMode": "linux-gcc-x64"
+    }
+  ],
+  "version": 4
+}
