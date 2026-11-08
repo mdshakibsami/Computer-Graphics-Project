@@ -47,7 +47,7 @@ g++ -std=c++17 -g -Wall -Wextra \
     -I"$ROOT/usr/include" \
     -I"$ROOT/usr/include/x86_64-linux-gnu" \
     -I"$ROOT/usr/include/SDL2" \
-    AnalogClock.cpp -o build/AnalogClock \
+    AnalogClock.cpp drawing.cpp clockface.cpp -o build/AnalogClock \
     -L"$ROOT/usr/lib/x86_64-linux-gnu" \
     -lSDL_bgi -lSDL2 -lm
 ```
@@ -55,16 +55,19 @@ g++ -std=c++17 -g -Wall -Wextra \
 System-wide SDL_bgi:
 
 ```bash
-g++ -std=c++17 AnalogClock.cpp -o build/AnalogClock -lSDL_bgi -lSDL2 -lm
+g++ -std=c++17 AnalogClock.cpp drawing.cpp clockface.cpp \
+    -o build/AnalogClock -lSDL_bgi -lSDL2 -lm
 ```
 
 ## Turbo C++ 3.0
 
-1. Open `AnalogClock.cpp` in Turbo C++.
-2. **Alt+F9** to compile, **Ctrl+F9** to run.
-3. Any key stops the animation.
+1. **Project &rarr; Open Project** and create `ANALOG.PRJ`.
+2. **Project &rarr; Add item** and add `AnalogClock.cpp`, `drawing.cpp` and
+   `clockface.cpp`.
+3. **Alt+F9** to compile, **Ctrl+F9** to run.
+4. Any key stops the animation.
 
-If the BGI path differs, edit the top of `AnalogClock.cpp`:
+If the BGI path differs, edit `clock_config.h`:
 
 ```cpp
 #define BGI_PATH "C:\\TURBOC3\\BGI"
@@ -72,9 +75,10 @@ If the BGI path differs, edit the top of `AnalogClock.cpp`:
 
 ## Expected output
 
-A 640&times;480 white window with a bold black dial border, 12 dark ticks,
-hour numbers 1 to 12, blue/green/red hands, and a digital `HH:MM:SS` readout,
-refreshed once per second.
+A 640&times;480 white window with the project title at the top and in the
+title bar, a bold black dial border, 12 dark ticks, hour numbers 1 to 12,
+blue/green/red hands, and a digital `HH:MM:SS` readout, refreshed once per
+second.
 
 ## Troubleshooting
 

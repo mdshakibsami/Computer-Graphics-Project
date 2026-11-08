@@ -18,6 +18,8 @@
         "-I", "/home/sh4kib/.local/share/clock-bgi/root/usr/include/x86_64-linux-gnu",
         "-I", "/home/sh4kib/.local/share/clock-bgi/root/usr/include/SDL2",
         "${workspaceFolder}/AnalogClock.cpp",
+        "${workspaceFolder}/drawing.cpp",
+        "${workspaceFolder}/clockface.cpp",
         "-o", "${workspaceFolder}/build/AnalogClock",
         "-L", "/home/sh4kib/.local/share/clock-bgi/root/usr/lib/x86_64-linux-gnu",
         "-lSDL_bgi", "-lSDL2", "-lm"
@@ -26,7 +28,7 @@
       "problemMatcher": ["$gcc"],
       "group": { "kind": "build", "isDefault": true },
       "dependsOn": ["prepare build"],
-      "detail": "g++ + local SDL_bgi (no system install)"
+      "detail": "g++ + local SDL_bgi (modular sources, no system install)"
     },
     {
       "label": "run clock",

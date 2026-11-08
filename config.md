@@ -107,7 +107,8 @@ $ROOT/usr/lib/x86_64-linux-gnu/libSDL2_bgi.so
 
 `AnalogClock.cpp` includes `<conio.h>` and `<dos.h>` only when `_SDL_BGI_H` is
 not defined. Under SDL_bgi those headers do not exist, and `delay()`, `kbhit()`
-and `getch()` are already declared by `graphics.h`.
+and `getch()` are already declared by `graphics.h`. The other modules
+(`drawing.cpp` and `clockface.cpp`) are platform-neutral BGI code.
 
 In `main()` the SDL_bgi branch:
 
@@ -127,7 +128,7 @@ g++ -std=c++17 -g -Wall -Wextra \
     -I"$ROOT/usr/include" \
     -I"$ROOT/usr/include/x86_64-linux-gnu" \
     -I"$ROOT/usr/include/SDL2" \
-    AnalogClock.cpp -o build/AnalogClock \
+    AnalogClock.cpp drawing.cpp clockface.cpp -o build/AnalogClock \
     -L"$ROOT/usr/lib/x86_64-linux-gnu" -lSDL_bgi -lSDL2 -lm
 
 LD_LIBRARY_PATH="$ROOT/usr/lib/x86_64-linux-gnu" ldd build/AnalogClock | grep SDL
@@ -177,7 +178,8 @@ sudo apt install ./sdl2_bgi.deb       # the downloaded SDL_bgi package
 Then build without private include/library paths:
 
 ```bash
-g++ -std=c++17 AnalogClock.cpp -o AnalogClock -lSDL_bgi -lSDL2 -lm
+g++ -std=c++17 AnalogClock.cpp drawing.cpp clockface.cpp \
+    -o AnalogClock -lSDL_bgi -lSDL2 -lm
 ./AnalogClock
 ```
 
@@ -201,7 +203,9 @@ To remove: `sudo apt remove sdl_bgi libsdl2-dev`.
    - Include: `C:\TURBOC3\INCLUDE`
    - Libraries: `C:\TURBOC3\LIB`
    - BGI: `C:\TURBOC3\BGI`
-4. Open `AnalogClock.cpp`. If your BGI directory differs, edit:
+4. Create a project (**Project &rarr; Open Project**) and add the three
+   `.cpp` files (**Project &rarr; Add item**). If your BGI directory differs,
+   edit `BGI_PATH` in `clock_config.h`:
 
    ```cpp
    #define BGI_PATH "C:\\TURBOC3\\BGI"
@@ -218,14 +222,14 @@ because `_SDL_BGI_H` is not defined.
 
 1. Install MSYS2 / MinGW-w64 and the WinBGIm files (`graphics.h`, `winbgim.h`,
    `libbgi.a`).
-2. Replace the init block in `main()` with:
+2. Replace the init block in `AnalogClock.cpp` with:
 
    ```cpp
-   initwindow(640, 480, "Analog Clock");
+   initwindow(640, 480, PROJECT_TITLE);
    ```
 
-   and remove the `graphicresult()` check if it is not available.
-3. Link with:
+   and remove the `graphresult()` check if it is not available.
+3. Compile all three `.cpp` files and link with:
 
    ```text
    -lbgi -lgdi32 -lcomdlg32 -luuid -loleaut32 -lole32
@@ -244,7 +248,7 @@ because `_SDL_BGI_H` is not defined.
 | `SDL2/_real_SDL_config.h: No such file` | add `-I$ROOT/usr/include/x86_64-linux-gnu` |
 | `invalid conversion from const char* to char*` | use `char path[] = "";` for `initgraph` |
 | `cannot find -lSDL_bgi` | wrong `-L` path, or SDL_bgi not installed |
-| `conio.h: No such file` | `_SDL_BGI_H` guard missing |
+| `conio.h: No such file` | `_SDL_BGI_H` guard missing in `AnalogClock.cpp` |
 | Window opens but clock is off-centre | use 640&times;480 mode (`gm = SDL_640x480`) |
 | Drawing feels frozen | call `sdlbgifast()` and `refresh()` once per frame |
 | Window never appears / hangs at startup | use `SDL_VIDEODRIVER=x11 SDL_VIDEO_X11_XINPUT2=0` |
