@@ -1,0 +1,1089 @@
+\documentclass[10pt,a4paper]{report}
+
+\usepackage[margin=0.9in]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{enumitem}
+\usepackage{etoolbox}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\studentname}{[Student Name]}
+\newcommand{\studentid}{[Student ID]}
+\newcommand{\coursecode}{[Course Code]}
+\newcommand{\coursetitle}{[Course Title]}
+\newcommand{\department}{[Department Name]}
+\newcommand{\institution}{[Institution Name]}
+\newcommand{\instructor}{[Instructor Name]}
+\newcommand{\submissiondate}{\today}
+
+\lstdefinestyle{cppstyle}{
+  language=C++,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  stringstyle=\color{red!60!black},
+  commentstyle=\color{gray},
+  numbers=none,
+  frame=single,
+  rulecolor=\color{gray!60},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=4,
+  aboveskip=2pt,
+  belowskip=2pt,
+  xleftmargin=0.5em,
+  framexleftmargin=0.5em
+}
+\lstdefinestyle{smallcpp}{
+  style=cppstyle,
+  basicstyle=\ttfamily\tiny,
+  numbers=none,
+  xleftmargin=0.3em,
+  framexleftmargin=0.3em
+}
+\lstdefinestyle{shellstyle}{
+  language=bash,
+  basicstyle=\ttfamily\fontsize{7}{8}\selectfont,
+  frame=single,
+  rulecolor=\color{gray!60},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  numbers=none,
+  aboveskip=0pt,
+  belowskip=0pt,
+  xleftmargin=0.5em,
+  framexleftmargin=0.5em
+}
+\lstdefinestyle{pseudostyle}{
+  basicstyle=\ttfamily\small,
+  frame=single,
+  rulecolor=\color{gray!60},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  numbers=none,
+  xleftmargin=0.5em,
+  framexleftmargin=0.5em
+}
+\lstset{style=cppstyle}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.3em}
+\setlength{\emergencystretch}{2em}
+\linespread{0.97}
+\renewcommand{\arraystretch}{1.12}
+\captionsetup{font=small,labelfont=bf}
+
+\makeatletter
+\patchcmd{\@makechapterhead}{\vspace*{50\p@}}{\vspace*{20\p@}}{}{}
+\patchcmd{\@makechapterhead}{\vskip 20\p@}{\vskip 10\p@}{}{}
+\patchcmd{\@makechapterhead}{\vskip 40\p@}{\vskip 20\p@}{}{}
+\patchcmd{\@makeschapterhead}{\vspace*{50\p@}}{\vspace*{20\p@}}{}{}
+\patchcmd{\@makeschapterhead}{\vskip 40\p@}{\vskip 20\p@}{}{}
+\makeatother
+
+\title{\textbf{Interactive Analog Clock Simulation\\[0.45em]
+Using Primitive Graphics Algorithms}\\[1.0em]
+\large Computer Graphics Laboratory Report}
+\author{\studentname\\[0.35em]
+\studentid\\[0.35em]
+\coursecode\ ---\ \coursetitle\\[0.35em]
+\department\\[0.35em]
+\institution\\[0.8em]
+Instructor: \instructor}
+\date{\submissiondate}
+
+\begin{document}
+
+\maketitle
+
+\pagenumbering{roman}
+
+\begin{abstract}
+This report documents the design, implementation, and mathematical verification of an
+interactive analog clock simulation written in C++ against the BGI graphics interface.
+The program deliberately avoids BGI's built-in \texttt{line()} and \texttt{circle()}
+routines. Straight strokes are rasterised with Bresenham's integer line algorithm, the
+dial is generated with the midpoint circle algorithm and eight-way symmetry, and the
+three hands are positioned by a two-dimensional rotation of a unit vector derived from
+the system time returned by \texttt{time()} and \texttt{localtime()}. The implementation
+is modular: configuration constants, drawing primitives, clock-face composition, and the
+animation loop are separated into distinct translation units. The report derives the
+time-to-angle mapping, traces the first pixels of the midpoint algorithm, verifies the
+fifteen-second rotation analytically, and examines the 12:00:00 and 06:30:00 edge cases.
+The result is a 640$\times$480 clock that refreshes once per second without ghosting,
+respects the primitive-only constraint, and remains portable between Turbo C++~3.0 and
+modern SDL\_bgi.
+\end{abstract}
+
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+
+\clearpage
+
+\pagenumbering{arabic}
+
+\chapter{Introduction}\label{chap:intro}
+
+\section{Background: Primitive Rasterisation}
+
+Primitive rasterisation algorithms are the atoms of computer graphics. A modern GPU
+still reduces every triangle to fragments and every stroked path to a sequence of
+covered pixels; the difference is scale, not principle. Bresenham's line algorithm and
+the midpoint circle algorithm remain important because they express that principle in
+its purest form: a continuous geometric object is converted into a finite set of integer
+pixel coordinates using only addition, subtraction, comparison, and a small amount of
+shifting or doubling. BGI provides \texttt{line()} and \texttt{circle()} as black boxes,
+but using those functions would hide the very conversion that a computer graphics
+laboratory is meant to expose.
+
+\section{Why an Analog Clock}
+
+An analog clock is an unusually good testbed for primitive graphics. The dial is a
+circle, the twelve hour marks and the three hands are straight radial strokes, and the
+animation is a periodic rotation driven by real time. Correctness is visually obvious:
+a hand that points at the wrong hour, a dial that is not circular, or a frame that
+leaves a ghost of the previous second is immediately noticeable. The project therefore
+combines three ideas that are usually taught separately---incremental line
+rasterisation, symmetric circle rasterisation, and two-dimensional rotation---inside one
+small, observable program.
+
+\section{Scope and Constraints}
+
+The implementation described here runs on a 640$\times$480 canvas with the clock centre
+at $(320,240)$ and a dial radius of $170$ pixels. The hour, minute, and second hands are
+$88$, $112$, and $158$ pixels long respectively. The background is white, the dial and
+text are black, the ticks are dark grey, and the hands are blue, green, and red. A
+project title is printed at the top of the canvas and a digital \texttt{HH:MM:SS}
+readout is printed below the dial. The program refreshes once per second and terminates
+when any key is pressed or when the window is closed.
+
+\section{Report Organisation}
+
+The report is organised as follows. Chapter~\ref{chap:math} derives the time-to-angle
+mapping, the screen-space rotation, the midpoint-circle decision parameter, and the
+Bresenham error term, and it traces the first pixels produced by the implemented code.
+Chapter~\ref{chap:arch} describes the module architecture and the two flowcharts that
+govern the animation loop and the line decision process. Chapter~\ref{chap:full} presents
+the complete comment-free source. Chapter~\ref{chap:output} documents the toolchain, the
+live output, and the two required edge cases, and Chapter~\ref{chap:conclusion}
+concludes.
+
+\chapter{Mathematical Model and Traces}\label{chap:math}
+
+\section{System Time to Angular Position}
+
+The program obtains the current local time with the C standard library:
+
+\begin{lstlisting}[style=pseudostyle]
+time_t now;
+struct tm *lt;
+time(&now);
+lt = localtime(&now);
+\end{lstlisting}
+
+The fields used are \texttt{tm\_hour} (0--23), \texttt{tm\_min} (0--59), and
+\texttt{tm\_sec} (0--59). Let $s$, $m$, and $h$ denote these three integers. A complete
+turn is $360^\circ$, so one second of time corresponds to $360/60=6^\circ$ on the second
+hand, one minute corresponds to $360/60=6^\circ$ on the minute hand, and one hour
+corresponds to $360/12=30^\circ$ on the hour hand. The code adds the fractional
+contributions that make the slower hands move continuously rather than jump once per
+minute or once per hour:
+
+\begin{align}
+\theta_s &= 6s, \label{eq:sec}\\
+\theta_m &= 6m + 0.1s, \label{eq:min}\\
+\theta_h &= 30\,(h \bmod 12) + 0.5m + \frac{s}{120}. \label{eq:hour}
+\end{align}
+
+The coefficient $0.1$ in Equation~\eqref{eq:min} is $6^\circ/60$, the fraction of a
+minute-hand degree contributed by one second. The coefficient $0.5$ in
+Equation~\eqref{eq:hour} is $30^\circ/60$, the fraction of an hour-hand degree
+contributed by one minute. The final term $s/120$ is $0.5^\circ/60$, the fraction of an
+hour-hand degree contributed by one second. The modulo operation maps 12:xx and 00:xx
+to the same physical direction, which is exactly what an analog twelve-hour dial does.
+Table~\ref{tab:angles} summarises the mapping.
+
+\begin{table}[htbp]
+\centering
+\caption{Time-to-angle mapping used by the implementation.}
+\label{tab:angles}
+\begin{tabular}{@{}llllp{5.3cm}@{}}
+\toprule
+Unit & Symbol & Period & Angular rate & Formula \\
+\midrule
+Second & $s$ & 60 s & $6^\circ$ per second & $\theta_s = 6s$ \\
+Minute & $m$ & 60 min & $6^\circ$ per minute $+$ $0.1^\circ$ per second & $\theta_m = 6m + 0.1s$ \\
+Hour & $h$ & 12 h & $30^\circ$ per hour $+$ $0.5^\circ$ per minute & $\theta_h = 30(h \bmod 12) + 0.5m + s/120$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For example, at 15 seconds the second hand is at $\theta_s = 6 \times 15 = 90^\circ$.
+At 06:30:00 the hour hand is at $\theta_h = 30 \times 6 + 0.5 \times 30 + 0 = 195^\circ$,
+the minute hand is at $\theta_m = 6 \times 30 + 0.1 \times 0 = 180^\circ$, and the second
+hand is at $\theta_s = 0^\circ$. The half-hour contribution is why the hour hand does not
+sit exactly on the 6 at 06:30:00; it has already moved a quarter of the way toward the 7.
+
+\section{Screen-Space Rotation}
+
+The canvas uses the usual raster coordinate system: $x$ grows to the right and $y$
+grows downward. At $\theta=0^\circ$ a hand must point to 12 o'clock, which is the
+direction $(0,-L)$ in screen coordinates. A standard two-dimensional rotation matrix
+rotates a column vector counter-clockwise in a mathematical coordinate system:
+
+\begin{equation}
+R(\theta) =
+\begin{bmatrix}
+\cos\theta & -\sin\theta\\
+\sin\theta & \cos\theta
+\end{bmatrix}.
+\end{equation}
+
+Applying $R(\theta)$ to the initial hand vector $(0,-L)$ gives
+
+\begin{equation}
+R(\theta)
+\begin{bmatrix}0\\-L\end{bmatrix}
+=
+\begin{bmatrix}
+L\sin\theta\\
+-L\cos\theta
+\end{bmatrix}.
+\end{equation}
+
+Translating the result by the clock centre $(x_c,y_c)$ yields the mapping used by
+\texttt{drawHand()}:
+
+\begin{equation}
+\boxed{x = x_c + L\sin\theta, \qquad y = y_c - L\cos\theta.}
+\label{eq:rotation}
+\end{equation}
+
+The minus sign in front of the cosine is the screen-space correction: because $y$ grows
+downward, a positive angle must move the tip upward from the centre. The mapping gives
+the four cardinal directions directly:
+$\theta=0^\circ \rightarrow (x_c, y_c-L)$ (12 o'clock),
+$\theta=90^\circ \rightarrow (x_c+L, y_c)$ (3 o'clock),
+$\theta=180^\circ \rightarrow (x_c, y_c+L)$ (6 o'clock), and
+$\theta=270^\circ \rightarrow (x_c-L, y_c)$ (9 o'clock).
+The implementation converts degrees to radians with $\mathrm{rad}=\theta\pi/180$ and
+rounds the floating-point result to the nearest integer with \texttt{iround()}.
+
+\section{Midpoint Circle Algorithm}
+
+The dial is generated from the implicit circle equation
+
+\begin{equation}
+f(x,y) = x^2 + y^2 - r^2 = 0.
+\end{equation}
+
+The algorithm computes only the first octant, where $0 \le x \le y$, and uses eight-way
+symmetry to plot the remaining seven octants. Suppose the current pixel is
+$(x_k,y_k)$. The next pixel is either the eastern neighbour $E=(x_k+1,y_k)$ or the
+south-eastern neighbour $SE=(x_k+1,y_k-1)$. The midpoint between them is
+
+\begin{equation}
+M_k = \left(x_k+1,\; y_k-\frac{1}{2}\right).
+\end{equation}
+
+The decision parameter is the value of the circle function at this midpoint:
+
+\begin{equation}
+p_k = f(M_k) = (x_k+1)^2 + \left(y_k-\frac{1}{2}\right)^2 - r^2.
+\end{equation}
+
+If $p_k<0$, the midpoint lies inside the circle and the curve is closer to $E$; the
+algorithm chooses $E$. Otherwise the midpoint lies on or outside the circle and the
+algorithm chooses $SE$. Starting from $(x_0,y_0)=(0,r)$ gives the integer initial value
+
+\begin{equation}
+p_0 = 1-r,
+\end{equation}
+
+which is the standard integer form of $5/4-r$. The incremental updates are
+
+\begin{align}
+p_{k+1} &= p_k + 2x_{k+1} + 1 && \text{(choice $E$)},\\
+p_{k+1} &= p_k + 2(x_{k+1}-y_{k+1}) + 1 && \text{(choice $SE$)}.
+\end{align}
+
+Every quantity is an integer, so the loop uses only addition, subtraction, doubling, and
+comparison. The implementation seeds the symmetry routine with $(0,r)$ before the loop
+and then calls \texttt{plot8()} after each update.
+
+Table~\ref{tab:mid170} traces the actual dial radius $r=170$ used by the program. The
+first five pixels are collinear because the top of a large circle is nearly flat: the
+decision parameter remains negative and the algorithm chooses the eastern neighbour at
+every step. The first south-eastern step occurs much later, at iteration 14, when
+$(x,y)=(14,169)$. This is not an error; it is the correct behaviour of a large-radius
+midpoint circle.
+
+\begin{table}[htbp]
+\centering
+\caption{Midpoint-circle trace for the actual dial radius $r=170$ (seed plus the first five iterations).}
+\label{tab:mid170}
+\begin{tabular}{@{}cccccccl@{}}
+\toprule
+$k$ & $x_k$ & $y_k$ & $p_k$ & Test & Choice & $p_{k+1}$ & Plotted pixel \\
+\midrule
+0 & 0 & 170 & $-169$ & seed & --- & $-169$ & $(0,170)$ \\
+1 & 1 & 170 & $-169$ & $p_k<0$ & $E$ & $-166$ & $(1,170)$ \\
+2 & 2 & 170 & $-166$ & $p_k<0$ & $E$ & $-161$ & $(2,170)$ \\
+3 & 3 & 170 & $-161$ & $p_k<0$ & $E$ & $-154$ & $(3,170)$ \\
+4 & 4 & 170 & $-154$ & $p_k<0$ & $E$ & $-145$ & $(4,170)$ \\
+5 & 5 & 170 & $-145$ & $p_k<0$ & $E$ & $-134$ & $(5,170)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:mid20} repeats the trace for an illustrative radius $r=20$. The smaller
+radius reaches the non-negative branch quickly: at $k=5$ the parameter is $p_5=5$, so the
+algorithm chooses $SE$, decrements $y$ to $19$, and updates the parameter to $-22$. This
+is the branch that never appears in the first five steps of the real dial, which is why
+both traces are included.
+
+\begin{table}[htbp]
+\centering
+\caption{Midpoint-circle trace for an illustrative radius $r=20$ (seed plus the first five iterations).}
+\label{tab:mid20}
+\begin{tabular}{@{}cccccccl@{}}
+\toprule
+$k$ & $x_k$ & $y_k$ & $p_k$ & Test & Choice & $p_{k+1}$ & Plotted pixel \\
+\midrule
+0 & 0 & 20 & $-19$ & seed & --- & $-19$ & $(0,20)$ \\
+1 & 1 & 20 & $-19$ & $p_k<0$ & $E$ & $-16$ & $(1,20)$ \\
+2 & 2 & 20 & $-16$ & $p_k<0$ & $E$ & $-11$ & $(2,20)$ \\
+3 & 3 & 20 & $-11$ & $p_k<0$ & $E$ & $-4$ & $(3,20)$ \\
+4 & 4 & 20 & $-4$ & $p_k<0$ & $E$ & $5$ & $(4,20)$ \\
+5 & 5 & 19 & $5$ & $p_k\ge 0$ & $SE$ & $-22$ & $(5,19)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Bresenham Line Algorithm}
+
+A line from $(x_1,y_1)$ to $(x_2,y_2)$ is rasterised by walking one pixel at a time in
+the dominant direction and deciding, at each step, whether the other coordinate should
+also change. The implementation first computes
+
+\begin{equation}
+dx=|x_2-x_1|,\qquad dy=|y_2-y_1|,\qquad
+s_x=\operatorname{sgn}(x_2-x_1),\qquad s_y=\operatorname{sgn}(y_2-y_1).
+\end{equation}
+
+The signed error term is initialised to $e=dx-dy$. At every iteration the current pixel
+is plotted, the doubled error $e_2=2e$ is formed, and two independent tests decide the
+step:
+
+\begin{align}
+e_2 > -dy &\quad\Longrightarrow\quad e \leftarrow e-dy,\quad x \leftarrow x+s_x,\\
+e_2 < dx  &\quad\Longrightarrow\quad e \leftarrow e+dx,\quad y \leftarrow y+s_y.
+\end{align}
+
+The two tests are independent, so a diagonal step is produced when both conditions hold.
+The endpoint is plotted before the termination test, so both endpoints are included. The
+loop performs $O(\max(dx,dy))$ iterations and uses no floating-point arithmetic and no
+multiplication inside the loop.
+
+\section{Manual Trace: Second Hand at Fifteen Seconds}
+
+At exactly 15 seconds, Equation~\eqref{eq:sec} gives $\theta_s=90^\circ$. The code
+converts this to radians and applies Equation~\eqref{eq:rotation} with
+$x_c=320$, $y_c=240$, and $L=158$:
+
+\begin{align}
+\theta_s &= 15 \times 6^\circ = 90^\circ = \frac{\pi}{2}\ \text{rad},\\
+x_2 &= 320 + 158\sin\left(\frac{\pi}{2}\right) = 320 + 158(1) = 478,\\
+y_2 &= 240 - 158\cos\left(\frac{\pi}{2}\right) = 240 - 158(0) = 240.
+\end{align}
+
+The tip is therefore $(478,240)$, a horizontal segment from the centre to the right.
+Bresenham's algorithm sees $dx=158$, $dy=0$, $s_x=+1$, $s_y=-1$, and $e=158$. The doubled
+error is $e_2=316$. The first test $e_2>-dy$ is $316>0$, so $x$ advances and $e$ is
+unchanged because $dy=0$. The second test $e_2<dx$ is $316<158$, which is false, so $y$
+never changes. The result is a perfectly horizontal run of 159 pixels from $(320,240)$
+to $(478,240)$ inclusive. The fact that $s_y=-1$ for a horizontal line is harmless: the
+sign is computed but the $y$ step is never taken.
+
+\section{Edge-Case Angles}
+
+At 12:00:00 all three time fields are zero, so Equations~\eqref{eq:sec}--\eqref{eq:hour}
+give $\theta_h=\theta_m=\theta_s=0^\circ$. All three hands point to 12 o'clock and lie on
+top of one another. Because the drawing order is hour, minute, second, the red second
+hand is painted last and therefore remains visible on top of the blue and green hands.
+
+At 06:30:00 the equations give
+
+\begin{align}
+\theta_h &= 30(6 \bmod 12) + 0.5(30) + \frac{0}{120} = 195^\circ,\\
+\theta_m &= 6(30) + 0.1(0) = 180^\circ,\\
+\theta_s &= 6(0) = 0^\circ.
+\end{align}
+
+The minute hand points straight down to 6 o'clock, the second hand points straight up to
+12 o'clock, and the hour hand points $15^\circ$ clockwise past 6 o'clock, toward 7. The
+minute and second hands are exactly opposite; the hour hand is deliberately not opposite
+because half an hour has already elapsed. This is the mathematically correct analogue
+behaviour and is the case that exposes any missing minute contribution in the hour
+formula.
+
+\chapter{Architecture and Flowcharts}\label{chap:arch}
+
+\section{Module Architecture}
+
+The program is divided into four translation units. The dependency direction is
+one-way: the entry point depends on the clock-face module, the clock-face module depends
+on the drawing module, and the drawing module depends only on BGI and the C standard
+library. The configuration header is included by every module that needs geometry or
+colour constants.
+
+\begin{itemize}[leftmargin=1.4em,itemsep=0.25em]
+\raggedright
+\item \texttt{clock\_config.h} defines the project title, the BGI directory, the centre
+$(320,240)$, the dial radius $170$, tick lengths, hand lengths, title placement, and the
+BGI colour indices.
+\item \texttt{drawing.h} and \texttt{drawing.cpp} implement \texttt{iround()},
+\texttt{drawBresenhamLine()}, \texttt{plot8()}, \texttt{drawMidpointCircle()}, and
+\texttt{drawThickCircle()}. This is the only module that calls \texttt{putpixel()}.
+\item \texttt{clockface.h} and \texttt{clockface.cpp} compose the visible clock:
+project title, twelve ticks, hour numbers, the three hands, and the digital readout.
+\item \texttt{AnalogClock.cpp} initialises BGI/SDL, installs the close-button event
+filter, reads the system time, computes the three angles, calls the drawing functions in
+the correct order, presents each frame, and terminates cleanly.
+\end{itemize}
+
+This separation keeps the rasterisation algorithms independent of the clock's visual
+design. Changing the dial radius or a hand colour requires editing only
+\texttt{clock\_config.h}; changing the circle algorithm requires editing only
+\texttt{drawing.cpp}.
+
+\section{Main Animation Loop}
+
+Figure~\ref{fig:mainflow} shows the control flow of the program. The loop is a
+sense--render--wait cycle: it senses the system clock, renders a complete frame from
+scratch, and waits until the next second.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=3.0mm,
+  box/.style={rectangle, draw, rounded corners, align=center,
+              minimum width=7.0cm, minimum height=5.0mm, font=\scriptsize},
+  exitbox/.style={rectangle, draw, rounded corners, align=center,
+              minimum width=4.2cm, minimum height=5.0mm, font=\scriptsize},
+  dec/.style={diamond, draw, aspect=2.6, align=center, inner sep=1pt,
+              font=\scriptsize},
+  arr/.style={-{Latex[length=1.8mm]}, thick},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt}
+]
+\node[box] (start) {Start};
+\node[box, below=of start] (init) {Initialise BGI/SDL; \texttt{initgraph()}; \texttt{sdlbgifast()}};
+\node[dec, below=of init] (ok) {\texttt{graphresult()==grOk}?};
+\node[box, right=1.8cm of ok] (err) {Print error; return 1};
+\node[box, below=of ok] (bg) {\texttt{setbkcolor(WHITE)}; \texttt{cleardevice()}};
+\node[dec, below=of bg] (loop) {\texttt{!kbhit()} \&\& \texttt{!g\_close\_requested}?};
+\node[box, below=of loop] (sense) {\texttt{cleardevice()}; \texttt{time()}/\texttt{localtime()}; compute $\theta_h,\theta_m,\theta_s$};
+\node[box, below=of sense] (face) {Draw title, dial, ticks, hour numbers};
+\node[box, below=of face] (hands) {Draw hour, minute, second hands};
+\node[box, below=of hands] (digital) {Draw digital \texttt{HH:MM:SS}};
+\node[box, below=of digital] (present) {\texttt{refresh()}; \texttt{delay(1000)}};
+\node[exitbox, right=1.3cm of present] (exit) {\texttt{getch()}; \texttt{closegraph()}};
+\node[exitbox, below=of exit] (end) {End};
+
+\draw[arr] (start) -- (init);
+\draw[arr] (init) -- (ok);
+\draw[arr] (ok) -- node[lbl,right]{yes} (bg);
+\draw[arr] (ok) -- node[lbl,above]{no} (err);
+\draw[arr] (bg) -- (loop);
+\draw[arr] (loop) -- node[lbl,right]{yes} (sense);
+\draw[arr] (sense) -- (face);
+\draw[arr] (face) -- (hands);
+\draw[arr] (hands) -- (digital);
+\draw[arr] (digital) -- (present);
+
+% Loop back from the end of the body to the loop condition.
+\coordinate (next) at (-5.2,0 |- present.west);
+\draw[arr] (present.west) -- (next);
+\draw[arr] (next) -- (next |- loop.west) -- (loop.west);
+\node[lbl,left] at ($(next)!0.5!(next |- loop.west)$) {next};
+
+% Exit branch: keep the vertical channel outside the body boxes.
+\coordinate (no) at (4.2,0 |- loop.east);
+\draw[arr] (loop.east) -- (no);
+\draw[arr] (no) -- (no |- exit.west) -- (exit.west);
+\node[lbl,right] at ($(no)!0.5!(no |- exit.west)$) {no};
+\draw[arr] (exit) -- (end);
+\end{tikzpicture}
+\caption{Control flow of the main animation loop. The loop redraws the entire scene
+once per second and exits on a key press or a window-close request.}
+\label{fig:mainflow}
+\end{figure}
+
+The corresponding text description is:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.2em]
+\item Initialise the graphics system. Under SDL\_bgi the mode is fixed at
+\texttt{SDL\_640x480}, the fast pixel-batching path is enabled, and an SDL event filter
+records a window-close request. Under Turbo C++ the original BGI path is used.
+\item Check \texttt{graphresult()}. If initialisation failed, print a diagnostic and
+return a non-zero status.
+\item Set the background colour to white and clear the device once.
+\item Evaluate the loop condition. The loop continues while no key has been pressed and
+no close request has been recorded.
+\item Clear the device. This removes the previous frame completely, so no ghost hand or
+stale digital digit can remain.
+\item Read the system time with \texttt{time()} and \texttt{localtime()}, then compute
+the three angles with Equations~\eqref{eq:sec}--\eqref{eq:hour}.
+\item Draw the static face: project title, thick dial border, twelve ticks, and hour
+numbers.
+\item Draw the three hands in the order hour, minute, second. The second hand is drawn
+last so that it appears on top when the hands overlap.
+\item Draw the digital \texttt{HH:MM:SS} readout below the dial.
+\item Present the frame with \texttt{refresh()} under SDL\_bgi and wait with
+\texttt{delay(1000)}. The delay is the frame-period control: it holds the loop at one
+frame per second and also pumps the SDL event queue.
+\item After the loop, consume the terminating key with \texttt{getch()}, close the
+graphics device, and return zero.
+\end{enumerate}
+
+The one-second delay is deliberately coarse. It matches the resolution of the second
+hand and keeps the redraw cost negligible: roughly one thousand five hundred
+\texttt{putpixel()} calls per second, which is far below the throughput of even a
+software-rendered BGI surface. A smoother sweep would require a much smaller delay and a
+floating-point second angle, but it would also redraw the entire dial many times per
+second for no visible benefit at this resolution.
+
+\section{Bresenham Decision Flowchart}
+
+Figure~\ref{fig:bresflow} shows the decision process inside
+\texttt{drawBresenhamLine()}. The algorithm plots the current pixel first, checks for the
+endpoint, and then performs the two independent error tests that determine the next
+pixel.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=3.0mm,
+  box/.style={rectangle, draw, rounded corners, align=center,
+              minimum width=6.6cm, minimum height=5.0mm, font=\scriptsize},
+  endbox/.style={rectangle, draw, rounded corners, align=center,
+              minimum width=1.8cm, minimum height=5.0mm, font=\scriptsize},
+  dec/.style={diamond, draw, aspect=2.6, align=center, inner sep=1pt,
+              font=\scriptsize},
+  arr/.style={-{Latex[length=1.8mm]}, thick},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt}
+]
+\node[box] (start) {Start};
+\node[box, below=of start] (init) {$dx=|x_2-x_1|$; $dy=|y_2-y_1|$; $s_x=\operatorname{sgn}(x_2-x_1)$; $s_y=\operatorname{sgn}(y_2-y_1)$; $e=dx-dy$};
+\node[box, below=of init] (plot) {Plot $(x_1,y_1)$};
+\node[dec, below=of plot] (endchk) {$x_1=x_2$ and $y_1=y_2$?};
+\node[endbox, right=1.0cm of endchk] (end) {End};
+\node[box, below=of endchk] (e2) {$e_2=2e$};
+\node[dec, below=of e2] (xchk) {$e_2>-dy$?};
+\node[box, below=of xchk] (xstep) {$e\leftarrow e-dy$; $x_1\leftarrow x_1+s_x$};
+\node[dec, below=of xstep] (ychk) {$e_2<dx$?};
+\node[box, below=of ychk] (ystep) {$e\leftarrow e+dx$; $y_1\leftarrow y_1+s_y$};
+
+\draw[arr] (start) -- (init);
+\draw[arr] (init) -- (plot);
+\draw[arr] (plot) -- (endchk);
+\draw[arr] (endchk) -- node[lbl,above]{yes} (end);
+\draw[arr] (endchk) -- node[lbl,right]{no} (e2);
+\draw[arr] (e2) -- (xchk);
+\draw[arr] (xchk) -- node[lbl,right]{yes} (xstep);
+\draw[arr] (xstep) -- (ychk);
+\draw[arr] (ychk) -- node[lbl,right]{yes} (ystep);
+
+% x test: no branch skips the x step and joins the y test on the right.
+\coordinate (xno) at (4.0,0 |- xchk.east);
+\draw[arr] (xchk.east) -- (xno);
+\draw[arr] (xno) -- (xno |- ychk.east) -- (ychk.east);
+\node[lbl,right] at ($(xno)!0.5!(xno |- ychk.east)$) {no};
+
+% y test: no branch returns directly to the plot step on the left.
+\coordinate (yno) at (-4.0,0 |- ychk.west);
+\draw[arr] (ychk.west) -- (yno);
+\draw[arr] (yno) -- (yno |- plot.west) -- (plot.west);
+\node[lbl,left] at ($(yno)!0.5!(yno |- plot.west)$) {no};
+
+% y step: next pixel returns to the plot step on the far right.
+\coordinate (next) at (5.2,0 |- ystep.east);
+\draw[arr] (ystep.east) -- (next);
+\draw[arr] (next) -- (next |- plot.east) -- (plot.east);
+\node[lbl,right] at ($(next)!0.5!(next |- plot.east)$) {next pixel};
+\end{tikzpicture}
+\caption{Decision flow of Bresenham's all-octant line algorithm. The two error tests are
+independent, so a diagonal step occurs when both are true.}
+\label{fig:bresflow}
+\end{figure}
+
+The same logic can be written as compact pseudocode:
+
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=pseudostyle]
+plot(x1, y1)
+while not (x1 == x2 and y1 == y2):
+    e2 = 2 * e
+    if e2 > -dy:
+        e = e - dy
+        x1 = x1 + sx
+    if e2 < dx:
+        e = e + dx
+        y1 = y1 + sy
+    plot(x1, y1)
+\end{lstlisting}
+\end{minipage}
+
+The first test decides whether the line has moved far enough horizontally to require an
+$x$ step; the second decides whether it has moved far enough vertically to require a $y$
+step. The error term is the running signed distance between the ideal line and the
+current pixel, scaled by two to avoid division. The algorithm is symmetric in the sense
+that swapping the endpoints produces the same set of pixels in reverse order.
+
+\chapter{Full Source Code}\label{chap:full}
+
+The project is intentionally modular. The complete program is the union of the four
+translation units below, and this presentation matches the submitted repository rather
+than a synthetic single-file rewrite. Every listing is comment-free, as required. The
+headers and implementations are grouped by module: configuration, drawing primitives,
+clock-face composition, and the entry point.
+
+\section{Configuration Header}
+
+\begin{lstlisting}[style=smallcpp,language=C++,caption={clock\_config.h: geometry, colours, and BGI path.},label={lst:config}]
+#ifndef CLOCK_CONFIG_H
+#define CLOCK_CONFIG_H
+#define PROJECT_TITLE "Analog Clock Project"
+#define BGI_PATH "C:\\TURBOC3\\BGI"
+#ifndef PI
+#define PI 3.14159265358979323846
+#endif
+#define CX      320
+#define CY      240
+#define RADIUS  170
+#define TICK_INNER       (RADIUS - 12)
+#define TICK_INNER_MAJOR (RADIUS - 22)
+#define HOUR_LEN    88
+#define MIN_LEN    112
+#define SEC_LEN    158
+#define NUM_RADIUS  (RADIUS - 36)
+#define DIAL_THICKNESS 6
+#define TITLE_Y     12
+#define TITLE_SIZE   3
+#define DIAL_COLOR  BLACK
+#define TICK_COLOR  DARKGRAY
+#define HOUR_COLOR  BLUE
+#define MIN_COLOR   GREEN
+#define SEC_COLOR   RED
+#define TEXT_COLOR  BLACK
+#endif
+\end{lstlisting}
+
+
+\section{Drawing Module}
+
+\begin{lstlisting}[style=smallcpp,language=C++,caption={drawing.h and drawing.cpp: pixel-level primitives.},label={lst:drawing}]
+#ifndef DRAWING_H
+#define DRAWING_H
+int iround(double v);
+void drawBresenhamLine(int x1, int y1, int x2, int y2, int color);
+void drawMidpointCircle(int xc, int yc, int r, int color);
+void drawThickCircle(int xc, int yc, int r, int thickness, int color);
+#endif
+#include <graphics.h>
+#include <stdlib.h>
+#include "drawing.h"
+int iround(double v)
+{
+    return (int)(v >= 0.0 ? v + 0.5 : v - 0.5);
+}
+void drawBresenhamLine(int x1, int y1, int x2, int y2, int color)
+{
+    int dx  = abs(x2 - x1);
+    int dy  = abs(y2 - y1);
+    int sx  = (x1 < x2) ? 1 : -1;
+    int sy  = (y1 < y2) ? 1 : -1;
+    int err = dx - dy;
+    int e2;
+    for (;;) {
+        putpixel(x1, y1, color);
+        if (x1 == x2 && y1 == y2)
+            break;
+        e2 = 2 * err;
+        if (e2 > -dy) {
+            err -= dy;
+            x1  += sx;
+        }
+        if (e2 < dx) {
+            err += dx;
+            y1  += sy;
+        }
+    }
+}
+static void plot8(int xc, int yc, int x, int y, int color)
+{
+    putpixel(xc + x, yc + y, color);
+    putpixel(xc - x, yc + y, color);
+    putpixel(xc + x, yc - y, color);
+    putpixel(xc - x, yc - y, color);
+    putpixel(xc + y, yc + x, color);
+    putpixel(xc - y, yc + x, color);
+    putpixel(xc + y, yc - x, color);
+    putpixel(xc - y, yc - x, color);
+}
+void drawMidpointCircle(int xc, int yc, int r, int color)
+{
+    int x = 0;
+    int y = r;
+    int p = 1 - r;
+    if (r <= 0)
+        return;
+    plot8(xc, yc, x, y, color);
+    while (x < y) {
+        ++x;
+        if (p < 0) {
+            p += 2 * x + 1;
+        } else {
+            --y;
+            p += 2 * (x - y) + 1;
+        }
+        plot8(xc, yc, x, y, color);
+    }
+}
+void drawThickCircle(int xc, int yc, int r, int thickness, int color)
+{
+    int i;
+    for (i = 0; i < thickness; ++i)
+        drawMidpointCircle(xc, yc, r + i, color);
+}
+\end{lstlisting}
+
+
+\section{Clock-Face Module}
+
+\begin{lstlisting}[style=smallcpp,language=C++,caption={clockface.h and clockface.cpp: face composition.},label={lst:clockface}]
+#ifndef CLOCKFACE_H
+#define CLOCKFACE_H
+#include <time.h>
+void drawProjectTitle(void);
+void drawTickMarks(int xc, int yc, int r, int color);
+void drawHourNumbers(int xc, int yc, int r, int color);
+void drawHand(int xc, int yc, double angle, double length, int color);
+void drawDigitalTime(const struct tm *t);
+#endif
+#include <graphics.h>
+#include <math.h>
+#include <stdio.h>
+#include <time.h>
+#include "clock_config.h"
+#include "clockface.h"
+#include "drawing.h"
+void drawProjectTitle(void)
+{
+    char title[] = PROJECT_TITLE;
+    setcolor(TEXT_COLOR);
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, TITLE_SIZE);
+    settextjustify(CENTER_TEXT, TOP_TEXT);
+    outtextxy(CX, TITLE_Y, title);
+}
+void drawTickMarks(int xc, int yc, int r, int color)
+{
+    int i;
+    double rad;
+    double inner;
+    int x1, y1, x2, y2;
+    int ox, oy;
+    for (i = 0; i < 12; ++i) {
+        rad   = (double)i * 30.0 * PI / 180.0;
+        inner = (i % 3 == 0) ? (double)TICK_INNER_MAJOR
+                             : (double)TICK_INNER;
+        x1 = xc + iround((double)r * sin(rad));
+        y1 = yc - iround((double)r * cos(rad));
+        x2 = xc + iround(inner * sin(rad));
+        y2 = yc - iround(inner * cos(rad));
+        drawBresenhamLine(x1, y1, x2, y2, color);
+        ox = iround(cos(rad));
+        oy = iround(sin(rad));
+        drawBresenhamLine(x1 + ox, y1 + oy, x2 + ox, y2 + oy, color);
+    }
+}
+void drawHourNumbers(int xc, int yc, int r, int color)
+{
+    int h;
+    double rad;
+    int x, y;
+    char buf[3];
+    setcolor(color);
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 2);
+    settextjustify(CENTER_TEXT, CENTER_TEXT);
+    for (h = 1; h <= 12; ++h) {
+        rad = (double)h * 30.0 * PI / 180.0;
+        x = xc + iround((double)r * sin(rad));
+        y = yc - iround((double)r * cos(rad));
+        sprintf(buf, "%d", h);
+        outtextxy(x, y, buf);
+    }
+}
+void drawHand(int xc, int yc, double angle, double length, int color)
+{
+    double rad = angle * PI / 180.0;
+    int x2 = xc + iround(length * sin(rad));
+    int y2 = yc - iround(length * cos(rad));
+    drawBresenhamLine(xc, yc, x2, y2, color);
+}
+void drawDigitalTime(const struct tm *t)
+{
+    char buf[16];
+    sprintf(buf, "%02d:%02d:%02d", t->tm_hour, t->tm_min, t->tm_sec);
+    setcolor(TEXT_COLOR);
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 2);
+    settextjustify(CENTER_TEXT, TOP_TEXT);
+    outtextxy(CX, CY + RADIUS + 30, buf);
+}
+\end{lstlisting}
+
+
+\section{Entry Point}
+
+\begin{lstlisting}[style=smallcpp,language=C++,caption={AnalogClock.cpp: platform setup and animation loop.},label={lst:entry}]
+#include <graphics.h>
+#ifdef _SDL_BGI_H
+#include <SDL2/SDL.h>
+#else
+#include <conio.h>
+#include <dos.h>
+#endif
+#include <time.h>
+#include <stdio.h>
+#include "clock_config.h"
+#include "clockface.h"
+#include "drawing.h"
+#ifdef _SDL_BGI_H
+static volatile int g_close_requested = 0;
+static int clockEventFilter(void *userdata, SDL_Event *event)
+{
+    (void)userdata;
+    if (event->type == SDL_QUIT ||
+        (event->type == SDL_WINDOWEVENT &&
+         event->window.event == SDL_WINDOWEVENT_CLOSE)) {
+        g_close_requested = 1;
+    }
+    return 1;
+}
+#endif
+int main(void)
+{
+    int gd = DETECT;
+    int gm;
+#ifdef _SDL_BGI_H
+    char path[] = "";
+#else
+    char path[] = BGI_PATH;
+#endif
+    time_t now;
+    struct tm *lt;
+    double hourAngle, minuteAngle, secondAngle;
+#ifdef _SDL_BGI_H
+    SDL_setenv("SDL_VIDEODRIVER", "x11", 0);
+    SDL_setenv("SDL_VIDEO_X11_XINPUT2", "0", 1);
+    gd = SDL;
+    gm = SDL_640x480;
+    initgraph(&gd, &gm, path);
+    sdlbgifast();
+    SDL_SetEventFilter(clockEventFilter, 0);
+    {
+        char window_title[] = PROJECT_TITLE;
+        setwintitle(0, window_title);
+    }
+#else
+    initgraph(&gd, &gm, path);
+#endif
+    if (graphresult() != grOk) {
+        printf("BGI initialisation failed.\n");
+        printf("Check BGI_PATH (currently %s).\n", BGI_PATH);
+        return 1;
+    }
+    setbkcolor(WHITE);
+    cleardevice();
+#ifdef _SDL_BGI_H
+    while (!g_close_requested && !kbhit()) {
+#else
+    while (!kbhit()) {
+#endif
+        cleardevice();
+        time(&now);
+        lt = localtime(&now);
+        secondAngle = (double)lt->tm_sec * 6.0;
+        minuteAngle = (double)lt->tm_min * 6.0
+                    + (double)lt->tm_sec * 0.1;
+        hourAngle   = (double)(lt->tm_hour % 12) * 30.0
+                    + (double)lt->tm_min * 0.5
+                    + (double)lt->tm_sec * (0.5 / 60.0);
+        drawProjectTitle();
+        drawThickCircle(CX, CY, RADIUS, DIAL_THICKNESS, DIAL_COLOR);
+        drawTickMarks(CX, CY, RADIUS, TICK_COLOR);
+        drawHourNumbers(CX, CY, NUM_RADIUS, TEXT_COLOR);
+        drawHand(CX, CY, hourAngle,   HOUR_LEN, HOUR_COLOR);
+        drawHand(CX, CY, minuteAngle, MIN_LEN,  MIN_COLOR);
+        drawHand(CX, CY, secondAngle, SEC_LEN,  SEC_COLOR);
+        drawDigitalTime(lt);
+#ifdef _SDL_BGI_H
+        refresh();
+#endif
+        delay(1000);
+    }
+#ifdef _SDL_BGI_H
+    if (!g_close_requested)
+        getch();
+#else
+    getch();
+#endif
+    closegraph();
+    return 0;
+}
+\end{lstlisting}
+
+
+\chapter{Output and Edge Cases}\label{chap:output}
+
+\section{Toolchain and Versions}
+
+The project was developed on Ubuntu Linux with Visual Studio Code and the GNU C++
+compiler. The BGI interface is provided by SDL\_bgi, a modern reimplementation of the
+Borland Graphics Interface that maps BGI calls onto SDL2. The SDL2 and SDL\_bgi packages
+are extracted into a private SDK directory under the user's home directory, so no system
+package state is modified. Table~\ref{tab:env} lists the components.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.0}
+\caption{Development environment and toolchain.}
+\label{tab:env}
+\begin{tabular}{@{}llp{7.2cm}@{}}
+\toprule
+Component & Version & Role \\
+\midrule
+Ubuntu Linux & 26.04 LTS & Host operating system \\
+Visual Studio Code & current & Editor and debugger front end \\
+GNU G++ & 15.2.0 & C++17 compiler \\
+SDL2 & 2.32.10 & Window, input, and event backend \\
+SDL\_bgi & 3.0.4 & BGI-compatible graphics emulation \\
+Turbo C++ & 3.0 & Original academic target (DOSBox) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Live Output}
+
+Figure~\ref{fig:live} shows a live capture of the running program at 15:38:01. The blue
+hour hand points between 3 and 4, the green minute hand points between 7 and 8, and the
+red second hand points just past 12. The digital readout below the dial agrees with the
+hand positions, and the dial border, ticks, and hour numbers are all visible.
+Figures~\ref{fig:edge1200} and~\ref{fig:edge0630} show the two required edge cases,
+captured from the same build at 12:00:00 and 06:30:00. The visual states are also
+described analytically below so that the expected output is unambiguous.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.32\textwidth}
+\centering
+\captionsetup{justification=raggedright,singlelinecheck=false}
+\includegraphics[width=\linewidth]{screenshot.png}
+\caption{Live capture at 15:38:01.}
+\label{fig:live}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\captionsetup{justification=raggedright,singlelinecheck=false}
+\includegraphics[width=\linewidth]{edge_120000.png}
+\caption{12:00:00: complete overlap.}
+\label{fig:edge1200}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\captionsetup{justification=raggedright,singlelinecheck=false}
+\includegraphics[width=\linewidth]{edge_063000.png}
+\caption{06:30:00: opposite hands.}
+\label{fig:edge0630}
+\end{minipage}
+\end{figure}
+
+\section{12:00:00: Complete Overlap}
+
+At 12:00:00, $s=m=0$ and $h \bmod 12=0$, so all three angles are zero. Every hand lies
+on the ray from the centre to 12 o'clock. The hour hand is the shortest, the minute hand
+is longer, and the second hand is the longest, so the visible result is a single red ray
+with the blue and green strokes hidden beneath it. The digital readout shows
+\texttt{12:00:00}. This case tests the draw order and the zero-angle branch of the
+rotation mapping: if the second hand were drawn first, the overlap would be visually
+ambiguous.
+
+\section{06:30:00: Opposite Hands}
+
+At 06:30:00 the angles are $\theta_h=195^\circ$, $\theta_m=180^\circ$, and
+$\theta_s=0^\circ$. The minute hand points straight down to 6 o'clock and the second hand
+points straight up to 12 o'clock, so those two hands are exactly opposite. The hour hand
+points $15^\circ$ clockwise past 6 o'clock, toward 7, because half of the hour has
+elapsed. The digital readout shows \texttt{06:30:00}. This case tests the half-hour
+contribution in Equation~\eqref{eq:hour}: without the $0.5m$ term, the hour hand would
+sit exactly on the 6 and the three hands would form a perfect vertical line. The
+implemented behaviour is the correct analogue behaviour, not a perfect three-hand
+alignment.
+
+A third useful sanity check is 03:00:00, where $\theta_h=90^\circ$ and
+$\theta_m=\theta_s=0^\circ$: the hour hand points right and the other two point up,
+forming a right angle. This confirms the quadrant behaviour of Equation~\eqref{eq:rotation}
+without any overlap ambiguity.
+
+\chapter{Conclusion}\label{chap:conclusion}
+
+\section{Summary of Results}
+
+The project successfully integrates three primitive graphics techniques into a single
+dynamic simulation. Bresenham's integer line algorithm rasterises every tick and every
+hand; the midpoint circle algorithm, with eight-way symmetry, produces the dial and its
+bold border; and a two-dimensional rotation maps the system time onto the three hand
+angles. The program never calls BGI's built-in \texttt{line()} or \texttt{circle()}, so
+the visible output is entirely the result of \texttt{putpixel()} calls issued by the
+implemented algorithms.
+
+The mathematical traces confirm that the implementation matches the theory. The
+midpoint parameter for the actual dial radius remains negative for the first thirteen
+iterations, producing the flat top of a large circle, and the first south-eastern step
+appears at iteration 14. The smaller radius $r=20$ reaches the south-eastern branch at
+iteration 5, which makes the two-case decision visible in a compact table. The
+fifteen-second trace gives the exact tip $(478,240)$ and a horizontal Bresenham run of
+159 pixels. The edge cases at 12:00:00 and 06:30:00 confirm the overlap order and the
+half-hour contribution to the hour angle.
+
+The implementation is also practical. A complete frame costs roughly one thousand five
+hundred pixel writes, the one-second delay keeps CPU usage negligible, and
+\texttt{cleardevice()} eliminates ghosting without any double-buffering logic in the
+application. The modular split keeps the algorithms reusable and the visual design
+configurable. The SDL\_bgi and Turbo C++ paths share the same drawing and clock-face
+code, so the academic BGI target and the modern Linux development environment remain in
+sync.
+
+\section{Limitations and Future Work}
+
+There are clear directions for future work. A smoother second hand would use a
+sub-second delay and a floating-point angle, at the cost of redrawing the dial more
+often. Anti-aliased lines and circles would improve visual quality but would abandon the
+integer-only character of the current algorithms. Interactive controls---pause, resume,
+time offset, or a toggle for the digital readout---would strengthen the ``interactive''
+aspect of the title. None of these extensions is required for the present objective, and
+all of them can be added without changing the core rasterisation primitives.
+
+\end{document}
