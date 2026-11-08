@@ -72,9 +72,9 @@ If the BGI path differs, edit the top of `AnalogClock.cpp`:
 
 ## Expected output
 
-A 640&times;480 white window with a black dial, 12 dark ticks, hour numbers
-1 to 12, blue/green/red hands, and a digital `HH:MM:SS` readout, refreshed
-once per second.
+A 640&times;480 white window with a bold black dial border, 12 dark ticks,
+hour numbers 1 to 12, blue/green/red hands, and a digital `HH:MM:SS` readout,
+refreshed once per second.
 
 ## Troubleshooting
 

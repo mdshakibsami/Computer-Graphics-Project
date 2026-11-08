@@ -83,16 +83,17 @@
 
 #define CX      320                 /* clock centre X                     */
 #define CY      240                 /* clock centre Y                     */
-#define RADIUS  150                 /* dial radius in pixels              */
+#define RADIUS  170                 /* dial radius in pixels              */
 
 #define TICK_INNER       (RADIUS - 12)  /* inner end of a normal hour tick */
 #define TICK_INNER_MAJOR (RADIUS - 22)  /* inner end at 12, 3, 6, 9        */
 
-#define HOUR_LEN    78              /* shortest hand                      */
-#define MIN_LEN    100              /* stops short of the hour numbers    */
-#define SEC_LEN    138              /* longest hand                       */
+#define HOUR_LEN    88              /* shortest hand                      */
+#define MIN_LEN    112              /* stops short of the hour numbers    */
+#define SEC_LEN    158              /* longest hand                       */
 
 #define NUM_RADIUS  (RADIUS - 36)   /* centre of the 1..12 labels         */
+#define DIAL_THICKNESS 4            /* bold outer border, in pixels       */
 
 /* Dark colours on a white background, so every stroke stays readable. */
 #define DIAL_COLOR  BLACK
@@ -242,6 +243,21 @@ void drawMidpointCircle(int xc, int yc, int r, int color)
 }
 
 /* ==========================================================================
+ *  drawThickCircle()
+ *  --------------------------------------------------------------------------
+ *  Draw a bolder dial border by plotting several concentric midpoint circles.
+ *  Every ring is still rasterised with putpixel(), so the assignment rule is
+ *  respected; only the radius changes from one ring to the next.
+ * ======================================================================== */
+void drawThickCircle(int xc, int yc, int r, int thickness, int color)
+{
+    int i;
+
+    for (i = 0; i < thickness; ++i)
+        drawMidpointCircle(xc, yc, r - i, color);
+}
+
+/* ==========================================================================
  *  drawTickMarks()
  *  --------------------------------------------------------------------------
  *  Draw the twelve hour ticks around the inside of the dial.
@@ -252,6 +268,9 @@ void drawMidpointCircle(int xc, int yc, int r, int color)
  *
  *  Coordinates are found with the same polar mapping as the hands, so the
  *  ticks and the hands always agree about where "12 o'clock" is.
+ *
+ *  Each tick is drawn twice with a one-pixel perpendicular offset, making it
+ *  two pixels wide so it stands out clearly against the white background.
  * ======================================================================== */
 void drawTickMarks(int xc, int yc, int r, int color)
 {
@@ -259,6 +278,7 @@ void drawTickMarks(int xc, int yc, int r, int color)
     double rad;
     double inner;
     int x1, y1, x2, y2;
+    int ox, oy;
 
     for (i = 0; i < 12; ++i) {
         rad   = (double)i * 30.0 * PI / 180.0;
@@ -271,6 +291,11 @@ void drawTickMarks(int xc, int yc, int r, int color)
         y2 = yc - iround(inner * cos(rad));
 
         drawBresenhamLine(x1, y1, x2, y2, color);
+
+        /* Perpendicular offset: (cos, sin) is perpendicular to the radial. */
+        ox = iround(cos(rad));
+        oy = iround(sin(rad));
+        drawBresenhamLine(x1 + ox, y1 + oy, x2 + ox, y2 + oy, color);
     }
 }
 
@@ -430,7 +455,7 @@ int main(void)
                     + (double)lt->tm_sec * (0.5 / 60.0);
 
         /* --- static face ------------------------------------------------- */
-        drawMidpointCircle(CX, CY, RADIUS, DIAL_COLOR);
+        drawThickCircle(CX, CY, RADIUS, DIAL_THICKNESS, DIAL_COLOR);
         drawTickMarks(CX, CY, RADIUS, TICK_COLOR);
         drawHourNumbers(CX, CY, NUM_RADIUS, TEXT_COLOR);
 
