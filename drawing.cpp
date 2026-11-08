@@ -136,14 +136,15 @@ void drawMidpointCircle(int xc, int yc, int r, int color)
 /* ==========================================================================
  *  drawThickCircle()
  *  --------------------------------------------------------------------------
- *  Draw a bolder dial border by plotting several concentric midpoint circles.
- *  Every ring is still rasterised with putpixel(), so the assignment rule is
- *  respected; only the radius changes from one ring to the next.
+ *  Draw a bolder dial border by plotting several concentric midpoint circles
+ *  just outside the dial radius. Every ring is still rasterised with putpixel(),
+ *  so the assignment rule is respected; only the radius changes from one ring
+ *  to the next.
  * ======================================================================== */
 void drawThickCircle(int xc, int yc, int r, int thickness, int color)
 {
     int i;
 
     for (i = 0; i < thickness; ++i)
-        drawMidpointCircle(xc, yc, r - i, color);
+        drawMidpointCircle(xc, yc, r + i, color);
 }

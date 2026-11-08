@@ -44,7 +44,7 @@
 
 /* Radius at which the 1..12 labels are centred, and border thickness. */
 #define NUM_RADIUS  (RADIUS - 36)
-#define DIAL_THICKNESS 4
+#define DIAL_THICKNESS 6
 
 /* Project-title placement and text scale. */
 #define TITLE_Y     12
