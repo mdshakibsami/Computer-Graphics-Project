@@ -20,8 +20,9 @@ with `putpixel()`.
 ## Features
 
 - Centre `(320, 240)`, radius `150`, designed for a 640&times;480 canvas
-- 12 ticks; 12, 3, 6 and 9 are longer
-- Hour hand shortest, minute hand medium, second hand longest
+- White background with a black dial and hour numbers 1 to 12
+- 12 dark ticks; 12, 3, 6 and 9 are longer
+- Blue hour hand (shortest), green minute hand (medium), red second hand (longest)
 - Digital `HH:MM:SS` readout below the dial via `outtextxy()`
 - Any key exits, and the window close button also ends the program cleanly
 

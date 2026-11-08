@@ -89,15 +89,18 @@
 #define TICK_INNER_MAJOR (RADIUS - 22)  /* inner end at 12, 3, 6, 9        */
 
 #define HOUR_LEN    78              /* shortest hand                      */
-#define MIN_LEN    112
+#define MIN_LEN    100              /* stops short of the hour numbers    */
 #define SEC_LEN    138              /* longest hand                       */
 
-#define DIAL_COLOR  WHITE
-#define TICK_COLOR  LIGHTCYAN
-#define HOUR_COLOR  LIGHTRED
-#define MIN_COLOR   LIGHTGREEN
-#define SEC_COLOR   YELLOW
-#define TEXT_COLOR  WHITE
+#define NUM_RADIUS  (RADIUS - 36)   /* centre of the 1..12 labels         */
+
+/* Dark colours on a white background, so every stroke stays readable. */
+#define DIAL_COLOR  BLACK
+#define TICK_COLOR  DARKGRAY
+#define HOUR_COLOR  BLUE
+#define MIN_COLOR   GREEN
+#define SEC_COLOR   RED
+#define TEXT_COLOR  BLACK
 
 /* --------------------------------------------------------------------------
  *  iround() - round a double to the nearest int (Turbo C++ has no round()).
@@ -272,6 +275,40 @@ void drawTickMarks(int xc, int yc, int r, int color)
 }
 
 /* ==========================================================================
+ *  drawHourNumbers()
+ *  --------------------------------------------------------------------------
+ *  Print the twelve hour labels 1..12 around the dial.
+ *
+ *  Each label is centred on a point at NUM_RADIUS, using the same polar
+ *  mapping as the ticks and hands:
+ *      x = xc + r * sin(rad)
+ *      y = yc - r * cos(rad)
+ *
+ *  settextjustify(CENTER_TEXT, CENTER_TEXT) makes outtextxy() treat (x, y)
+ *  as the middle of the string, so every label sits exactly on its radial.
+ * ======================================================================== */
+void drawHourNumbers(int xc, int yc, int r, int color)
+{
+    int h;
+    double rad;
+    int x, y;
+    char buf[3];
+
+    setcolor(color);
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 2);
+    settextjustify(CENTER_TEXT, CENTER_TEXT);
+
+    for (h = 1; h <= 12; ++h) {
+        rad = (double)h * 30.0 * PI / 180.0;
+        x = xc + iround((double)r * sin(rad));
+        y = yc - iround((double)r * cos(rad));
+
+        sprintf(buf, "%d", h);
+        outtextxy(x, y, buf);
+    }
+}
+
+/* ==========================================================================
  *  drawHand()
  *  --------------------------------------------------------------------------
  *  Draw one clock hand from the centre (xc, yc) outwards.
@@ -314,6 +351,7 @@ void drawDigitalTime(const struct tm *t)
     sprintf(buf, "%02d:%02d:%02d", t->tm_hour, t->tm_min, t->tm_sec);
 
     setcolor(TEXT_COLOR);
+    settextstyle(DEFAULT_FONT, HORIZ_DIR, 2);
     settextjustify(CENTER_TEXT, TOP_TEXT);
     outtextxy(CX, CY + RADIUS + 30, buf);
 }
@@ -325,7 +363,7 @@ void drawDigitalTime(const struct tm *t)
  *      1. clear the frame
  *      2. read the real system time with time() / localtime()
  *      3. compute the three hand angles
- *      4. draw dial -> ticks -> hands -> digital time
+ *      4. draw dial -> ticks -> hour numbers -> hands -> digital time
  *      5. delay(1000)
  *  The loop ends as soon as any key is pressed.
  * ======================================================================== */
@@ -363,7 +401,7 @@ int main(void)
         return 1;
     }
 
-    setbkcolor(BLACK);              /* black background, like a real dial  */
+    setbkcolor(WHITE);              /* clean white paper-like background   */
     cleardevice();
 
 #ifdef _SDL_BGI_H
@@ -394,6 +432,7 @@ int main(void)
         /* --- static face ------------------------------------------------- */
         drawMidpointCircle(CX, CY, RADIUS, DIAL_COLOR);
         drawTickMarks(CX, CY, RADIUS, TICK_COLOR);
+        drawHourNumbers(CX, CY, NUM_RADIUS, TEXT_COLOR);
 
         /* --- hands (hour shortest, second longest) ----------------------- */
         drawHand(CX, CY, hourAngle,   HOUR_LEN, HOUR_COLOR);
