@@ -19,3 +19,4 @@ void drawHand(int xc, int yc, double angle, double length, int color);
 void drawDigitalTime(const struct tm *t);
 
 #endif /* CLOCKFACE_H */
+
